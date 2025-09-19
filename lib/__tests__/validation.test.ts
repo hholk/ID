@@ -52,6 +52,10 @@ describe("normalizeName", () => {
   it("collapses multiple spaces and trims", () => {
     expect(normalizeName("  Henrik    Party  ")).toBe("henrik party");
   });
+
+  it("removes diacritics to match similar spellings", () => {
+    expect(normalizeName(" ÁnDré   Søren ")).toBe("andre soren");
+  });
 });
 
 describe("computeTotals", () => {

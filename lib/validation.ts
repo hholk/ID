@@ -14,8 +14,27 @@ export interface ValidatedRsvpPayload {
 
 const STATUS_VALUES: ReadonlySet<RsvpStatus> = new Set(["yes", "no"]);
 
+const DIACRITIC_MARKS = /[\u0300-\u036f]/g;
+const EXTRA_LATIN_REPLACEMENTS: Record<string, string> = {
+  ß: "ss",
+  Æ: "AE",
+  æ: "ae",
+  Ø: "O",
+  ø: "o",
+  Œ: "OE",
+  œ: "oe",
+  Đ: "D",
+  đ: "d",
+  Ł: "L",
+  ł: "l",
+};
+const EXTRA_LATIN_PATTERN = `[${Object.keys(EXTRA_LATIN_REPLACEMENTS).join("")}]`;
+const EXTRA_LATIN_REGEX = new RegExp(EXTRA_LATIN_PATTERN, "g");
+
 export function normalizeName(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toLowerCase();
+  const base = value.normalize("NFKD").replace(DIACRITIC_MARKS, "");
+  const replaced = base.replace(EXTRA_LATIN_REGEX, (char) => EXTRA_LATIN_REPLACEMENTS[char] ?? char);
+  return replaced.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 export function validateRsvpPayload(input: unknown): ValidatedRsvpPayload {
