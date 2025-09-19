@@ -6,6 +6,7 @@ Dark-theme RSVP-Portal für Henriks Party mit öffentlicher Einladung und passwo
 - Stilvolle Landingpage im Neon-Party-Look mit klarer Call-to-Action
 - RSVP-Formular mit Erwachsenen- und Kinderanzahl sowie Absage-Option
 - Bestätigung/Fehlerfeedback für Gäste, erneute Übermittlung mit gleichem Namen möglich
+- Personalisierte Dankeseite mit ICS-Kalendereintrag und vorausgefüllter Rücksprung-Option
 - Admin-Panel (Passwort: `Henrikisawesome`) inklusive Zusammenfassung & Gästeliste
 - Speicherung über [Vercel KV](https://vercel.com/docs/storage/vercel-kv) (fällt lokal auf In-Memory zurück)
 - OpenGraph/Twitter Image für zuverlässige WhatsApp-Vorschau
