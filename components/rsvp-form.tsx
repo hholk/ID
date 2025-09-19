@@ -1,14 +1,12 @@
 "use client";
 
 import type { JSX } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./rsvp-form.module.css";
 import type { RsvpEntry, RsvpStatus } from "@/lib/types";
 
-type ResultState =
-  | { type: "success"; status: RsvpStatus; entry: RsvpEntry; message: string }
-  | { type: "error"; message: string }
-  | null;
+type ResultState = { type: "error"; message: string } | null;
 
 interface FormDataState {
   name: string;
@@ -22,32 +20,51 @@ const defaultData: FormDataState = {
   children: 0,
 };
 
-const numberFormatter = new Intl.NumberFormat("de-DE");
+interface RSVPFormProps {
+  initialName?: string;
+  initialAdults?: number;
+  initialChildren?: number;
+}
 
-export function RSVPForm(): JSX.Element {
-  const [formData, setFormData] = useState<FormDataState>(defaultData);
+function clampCount(value: number | undefined, fallback: number): number {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return fallback;
+  }
+  return Math.max(0, Math.floor(value));
+}
+
+function buildInitialState({
+  initialName,
+  initialAdults,
+  initialChildren,
+}: RSVPFormProps): FormDataState {
+  return {
+    name: (initialName ?? defaultData.name).trim(),
+    adults: clampCount(initialAdults, defaultData.adults),
+    children: clampCount(initialChildren, defaultData.children),
+  };
+}
+
+export function RSVPForm({
+  initialName,
+  initialAdults,
+  initialChildren,
+}: RSVPFormProps): JSX.Element {
+  const router = useRouter();
+  const memoizedInitialState = useMemo(
+    () => buildInitialState({ initialName, initialAdults, initialChildren }),
+    [initialName, initialAdults, initialChildren],
+  );
+  const [formData, setFormData] = useState<FormDataState>(memoizedInitialState);
   const [submittingFor, setSubmittingFor] = useState<RsvpStatus | null>(null);
   const [result, setResult] = useState<ResultState>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const guestSummary = useMemo(() => {
-    if (!result || result.type !== "success") {
-      return "";
-    }
-    if (result.status === "no") {
-      return "Wir hoffen dich bald wiederzusehen.";
-    }
-    const totalGuests = result.entry.adults + result.entry.children;
-    const guestLabel = totalGuests === 1 ? "Person" : "Personen";
-    const kidsText = result.entry.children
-      ? ` · ${numberFormatter.format(result.entry.children)} ${
-          result.entry.children === 1 ? "Kind" : "Kinder"
-        }`
-      : "";
-    return `Wir rechnen mit ${numberFormatter.format(totalGuests)} ${guestLabel} (${numberFormatter.format(
-      result.entry.adults,
-    )} Erw.${kidsText}).`;
-  }, [result]);
+  useEffect(() => {
+    setFormData(memoizedInitialState);
+    setFormError(null);
+    setResult(null);
+  }, [memoizedInitialState]);
 
   const handleCountChange = (key: "adults" | "children") =>
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -110,16 +127,20 @@ export function RSVPForm(): JSX.Element {
       }
 
       const entry = payload.entry;
-      setResult({
-        type: "success",
+      const params = new URLSearchParams({
         status: intent,
-        entry,
-        message:
-          intent === "yes"
-            ? "Yeah! Deine Zusage ist bei uns angekommen."
-            : "Danke fürs kurze Bescheid geben.",
+        name: entry.name,
+        adults: String(entry.adults),
+        children: String(entry.children),
       });
-      setFormData(defaultData);
+
+      if (response.status === 200) {
+        params.set("mode", "update");
+      } else {
+        params.set("mode", "create");
+      }
+
+      router.push(`/danke?${params.toString()}`);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Unerwarteter Fehler. Versuch es bitte erneut.";
@@ -144,6 +165,7 @@ export function RSVPForm(): JSX.Element {
           autoComplete="name"
           className={styles.input}
           placeholder="z. B. Henrik & Crew"
+          maxLength={80}
           value={formData.name}
           onChange={handleNameChange}
         />
@@ -194,13 +216,6 @@ export function RSVPForm(): JSX.Element {
         <div className={`${styles.errorCard} ${styles.fadeIn}`} role="alert">
           <span className={styles.statusTitle}>Uups!</span>
           <span>{result.message}</span>
-        </div>
-      ) : null}
-
-      {result?.type === "success" ? (
-        <div className={`${styles.successCard} ${styles.fadeIn}`} role="status">
-          <span className={styles.statusTitle}>{result.message}</span>
-          <span>{guestSummary}</span>
         </div>
       ) : null}
 

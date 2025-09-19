@@ -2,6 +2,49 @@ import type { JSX } from "react";
 import styles from "./page.module.css";
 import { RSVPForm } from "@/components/rsvp-form";
 
+type SearchParams = Record<string, string | string[] | undefined>;
+
+type PageProps = {
+  searchParams?: Promise<SearchParams>;
+};
+
+function getSingleParam(params: SearchParams | undefined, key: string): string | null {
+  const value = params?.[key];
+  if (!value) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+  return value;
+}
+
+function decodeParam(value: string | null): string {
+  if (!value) {
+    return "";
+  }
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function getNumericParam(
+  params: SearchParams | undefined,
+  key: string,
+): number | undefined {
+  const value = getSingleParam(params, key);
+  if (value === null) {
+    return undefined;
+  }
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) {
+    return undefined;
+  }
+  return Math.max(0, parsed);
+}
+
 const highlightItems = [
   {
     title: "21. Juni 2025 · 19:00 Uhr",
@@ -17,7 +60,12 @@ const highlightItems = [
   },
 ];
 
-export default function HomePage(): JSX.Element {
+export default async function HomePage({ searchParams }: PageProps): Promise<JSX.Element> {
+  const resolvedParams = (await searchParams) ?? {};
+  const initialName = decodeParam(getSingleParam(resolvedParams, "name"));
+  const initialAdults = getNumericParam(resolvedParams, "adults");
+  const initialChildren = getNumericParam(resolvedParams, "children");
+
   return (
     <main>
       <div className={styles.pageShell}>
@@ -53,7 +101,11 @@ export default function HomePage(): JSX.Element {
           <p className={styles.formSubline}>
             Dauert weniger als eine Minute. Du kannst jederzeit mit dem gleichen Namen ändern.
           </p>
-          <RSVPForm />
+          <RSVPForm
+            initialName={initialName}
+            initialAdults={initialAdults}
+            initialChildren={initialChildren}
+          />
           <div className={styles.badgeRow}>
             <span className={styles.badge}>Kein Login nötig</span>
             <span className={styles.badge}>Antwort jederzeit änderbar</span>
